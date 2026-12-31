@@ -11,6 +11,7 @@ import { z } from "zod";
 import { registerAllTools } from "./tools/index.js";
 import { ConfigSchema } from "./utils/schemas.js";
 import { ANILIST_TOKEN_HEADER } from "./utils/constants.js";
+import { installOAuth } from "./utils/oauth.js";
 
 dotenv.config({ quiet: true });
 
@@ -22,11 +23,13 @@ const PORT = process.env.PORT || 8081;
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN?.split(",") || "*",
-    exposedHeaders: ["Mcp-Session-Id", ANILIST_TOKEN_HEADER],
-    allowedHeaders: ["Content-Type", "mcp-session-id", ANILIST_TOKEN_HEADER],
+    exposedHeaders: ["Mcp-Session-Id", ANILIST_TOKEN_HEADER, "WWW-Authenticate"],
+    allowedHeaders: ["Content-Type", "Authorization", "mcp-protocol-version", "mcp-session-id", ANILIST_TOKEN_HEADER],
   }),
 );
 
+const hosted = process.env.VERCEL === "1";
+const oauth = hosted && process.env.MCP_ORIGIN ? installOAuth(app) : undefined;
 app.use(express.json());
 
 // Parse configuration from header or query parameters (for Smithery)
@@ -68,12 +71,29 @@ function createServer({ config }: { config: z.infer<typeof ConfigSchema> }) {
 app.post("/mcp", async (req: Request, res: Response) => {
   try {
     // Parse configuration
-    const hosted = process.env.VERCEL === "1";
-    const rawConfig = hosted ? {} : parseConfig(req);
+    let anilistToken: string | undefined;
+    if (oauth) {
+      const bearer = req.headers.authorization?.match(/^Bearer (\S+)$/i);
+      if (bearer) {
+        try {
+          const auth = await oauth.verifyAccessToken(bearer[1]);
+          anilistToken = auth.extra?.anilistToken as string;
+        } catch {
+          anilistToken = undefined;
+        }
+      }
+      if (!anilistToken) {
+        const metadata = new URL("/.well-known/oauth-protected-resource/mcp", process.env.MCP_ORIGIN);
+        res.set("WWW-Authenticate", `Bearer resource_metadata="${metadata.href}"`).sendStatus(401);
+        return;
+      }
+    } else if (!hosted) {
+      anilistToken = parseConfig(req).anilistToken || process.env.ANILIST_TOKEN;
+    }
 
     // Validate and parse configuration
     const config = ConfigSchema.parse({
-      anilistToken: hosted ? undefined : rawConfig.anilistToken || process.env.ANILIST_TOKEN,
+      anilistToken,
     });
 
     const server = createServer({ config });
