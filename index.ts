@@ -15,6 +15,7 @@ import { ANILIST_TOKEN_HEADER } from "./utils/constants.js";
 dotenv.config({ quiet: true });
 
 const app = express();
+export default app;
 const PORT = process.env.PORT || 8081;
 
 // CORS configuration for browser-based MCP clients
@@ -67,11 +68,12 @@ function createServer({ config }: { config: z.infer<typeof ConfigSchema> }) {
 app.post("/mcp", async (req: Request, res: Response) => {
   try {
     // Parse configuration
-    const rawConfig = parseConfig(req);
+    const hosted = process.env.VERCEL === "1";
+    const rawConfig = hosted ? {} : parseConfig(req);
 
     // Validate and parse configuration
     const config = ConfigSchema.parse({
-      anilistToken: rawConfig.anilistToken || process.env.ANILIST_TOKEN,
+      anilistToken: hosted ? undefined : rawConfig.anilistToken || process.env.ANILIST_TOKEN,
     });
 
     const server = createServer({ config });
@@ -159,7 +161,9 @@ async function main() {
 }
 
 // Start the server
-main().catch((error) => {
-  console.error("Server error:", error);
-  process.exit(1);
-});
+if (process.env.VERCEL !== "1") {
+  main().catch((error) => {
+    console.error("Server error:", error);
+    process.exit(1);
+  });
+}
