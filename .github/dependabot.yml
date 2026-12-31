@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: monthly
     groups:
+      type-patches:
+        dependency-type: development
+        patterns:
+          - "@types/*"
+        update-types:
+          - patch
       dependencies:
         patterns:
           - "*"
