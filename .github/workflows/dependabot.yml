@@ -5,11 +5,14 @@ on:
     types: [opened, reopened, synchronize]
 
 permissions:
+  checks: read
+  statuses: read
   contents: write
   pull-requests: write
 
 jobs:
   enable:
+    timeout-minutes: 15
     if: >-
       github.actor == 'dependabot[bot]' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
@@ -26,8 +29,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/branches/main/protection/required_status_checks" |
-            jq -e '.strict and (.contexts | contains(["MCP integration tests", "Vercel"]))'
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" |
             jq -e 'length > 0 and all(.[]; .filename == "package.json" or .filename == "pnpm-lock.yaml")'
-          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --auto --match-head-commit "$HEAD"
+          gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --watch --interval 15
+          gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --json name,bucket |
+            jq -e 'all(.[]; .bucket == "pass") and (map(.name) | contains(["MCP integration tests", "Vercel"]))'
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$HEAD"
