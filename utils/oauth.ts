@@ -93,7 +93,7 @@ export function installOAuth(app: Express) {
       const grant = await redis.get<Grant>("access:" + digest(token));
       if (!grant) throw new InvalidTokenError("Invalid token");
       const { payload } = await jwtDecrypt(grant.credential, key, { audience: resource.href });
-      return { token, clientId: client.client_id, scopes: [], resource, extra: { anilistToken: payload.token } };
+      return { token, clientId: client.client_id, scopes: [], resource, extra: { anilistToken: payload.token, viewerId: Number(payload.sub) } };
     },
     async revokeToken(_, request) {
       await redis.del("access:" + digest(request.token), "refresh:" + digest(request.token));

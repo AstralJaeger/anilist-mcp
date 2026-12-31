@@ -63,6 +63,7 @@ export interface FilteredMediaEntry {
   meanScore: number;
   popularity: number;
   favourites: number;
+  isFavourite: boolean;
   isAdult: boolean;
   nextAiringEpisode?: Array<{
     airingAt: number;
@@ -121,6 +122,7 @@ function filterSingleMedia(media: AnimeEntry | MangaEntry): FilteredMediaEntry {
     meanScore: media.meanScore,
     popularity: media.popularity,
     favourites: media.favourites,
+    isFavourite: media.isFavourite,
     isAdult: media.isAdult,
     siteUrl: media.siteUrl,
   };

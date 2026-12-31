@@ -46,23 +46,23 @@
     },
     {
       "name": "get_user_anime_list",
-      "description": "Get a user's anime list"
+      "description": "Get a paginated anime list. Omit user for your own list"
     },
     {
       "name": "get_user_manga_list",
-      "description": "Get a user's manga list"
+      "description": "Get a paginated manga list. Omit user for your own list"
     },
     {
       "name": "add_list_entry",
-      "description": "[Requires Login] Add an entry to the authorized user's list"
+      "description": "[Requires Login] Add a title to your list using its media ID"
     },
     {
       "name": "remove_list_entry",
-      "description": "[Requires Login] Remove an entry from the authorized user's list"
+      "description": "[Requires Login] Remove a list entry using the entry ID"
     },
     {
       "name": "update_list_entry",
-      "description": "[Requires Login] Update an entry on the authorized user's list"
+      "description": "[Requires Login] Update your list using the entry ID"
     },
     {
       "name": "get_anime",
@@ -102,11 +102,11 @@
     },
     {
       "name": "search_anime",
-      "description": "Search for anime with query term and filters"
+      "description": "Search by title or filters and see your list status and progress"
     },
     {
       "name": "search_manga",
-      "description": "Search for manga with query term and filters"
+      "description": "Search by title or filters and see your list status and progress"
     },
     {
       "name": "search_character",
@@ -126,15 +126,15 @@
     },
     {
       "name": "get_user_profile",
-      "description": "Get a user's AniList profile"
+      "description": "Get your profile or specify another user"
     },
     {
       "name": "get_user_stats",
-      "description": "Get a user's AniList statistics"
+      "description": "Get your statistics or specify another user"
     },
     {
       "name": "get_authorized_user",
-      "description": "[Requires Login] Get profile information of the currently authorized user"
+      "description": "[Requires Login] Identify your signed-in AniList account"
     }
   ],
   "compatibility": {

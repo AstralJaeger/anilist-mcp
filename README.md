@@ -138,6 +138,13 @@ https://anilist.co/api/v2/oauth/pin
 
 ## Available Tools
 
+For profile, statistics and list requests, omit `user` to use the signed-in AniList account. Supply a username or user ID only for someone else. The server uses the linked account automatically for searches, list edits and favourites.
+
+Search results include the media ID and, when available, your `mediaListEntry.entryId` and progress. Use the media ID for adding a title and the entry ID for updating or removing it. List tools return paginated entries, most recently updated first.
+
+For favourites, pass `favourite: true` to add or `favourite: false` to remove. Omitting the flag toggles the current state.
+
+
 ### Misc Tools
 - **get_genres**: Get all available genres on AniList
 - **get_media_tags**: Get all available media tags on AniList
@@ -146,11 +153,11 @@ https://anilist.co/api/v2/oauth/pin
 
 ### List Tools
 - **get_my_list**: [Requires Login] Find entries on your own anime or manga list by status and title. Returns the list entry ID for updates and the media ID for lookups.
-- **get_user_anime_list**: Get a user's anime list
-- **get_user_manga_list**: Get a user's manga list
-- **add_list_entry**: [Requires Login] Add an entry to the authorized user's list
-- **remove_list_entry**: [Requires Login] Remove an entry from the authorized user's list
-- **update_list_entry**: [Requires Login] Update an entry on the authorized user's list
+- **get_user_anime_list**: Get a paginated anime list. Omit user for your own list
+- **get_user_manga_list**: Get a paginated manga list. Omit user for your own list
+- **add_list_entry**: [Requires Login] Add a title to your list using its media ID
+- **remove_list_entry**: [Requires Login] Remove a list entry using the entry ID
+- **update_list_entry**: [Requires Login] Update your list using the entry ID
 
 ### Media Tools
 - **get_anime**: Get detailed information about an anime by its AniList ID
@@ -168,17 +175,17 @@ https://anilist.co/api/v2/oauth/pin
 - **get_recommendations_for_media**: Get AniList recommendations for a specific media
 
 ### Search Tools
-- **search_anime**: Search for anime with query term and filters
-- **search_manga**: Search for manga with query term and filters
+- **search_anime**: Search by title or filters and see your list status and progress
+- **search_manga**: Search by title or filters and see your list status and progress
 - **search_character**: Search for characters based on a query term
 - **search_staff**: Search for staff members based on a query term
 - **search_studio**: Search for studios based on a query term
 - **search_user**: Search for users on AniList
 
 ### User Tools
-- **get_user_profile**: Get a user's AniList profile
-- **get_user_stats**: Get a user's AniList statistics
-- **get_authorized_user**: [Requires Login] Get profile information of the currently authorized user
+- **get_user_profile**: Get your profile or specify another user
+- **get_user_stats**: Get your statistics or specify another user
+- **get_authorized_user**: [Requires Login] Identify your signed-in AniList account
 
 ## Example Usage
 

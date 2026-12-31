@@ -20,6 +20,8 @@ Object.assign(process.env, {
 });
 
 const records = new Map();
+const favouritesByAccount = new Set();
+let viewerRequests = 0;
 const redis = {
   get: key => records.get(key),
   set: (key, value) => records.set(key, value),
@@ -64,6 +66,27 @@ globalThis.fetch = async (url, options) => {
   const token = new Headers(options.headers).get("authorization");
   assert.match(token, /^Bearer user-[12]$/);
   const { query, variables } = JSON.parse(options.body);
+  if (query.includes("Viewer")) viewerRequests++;
+  if (query.includes("target: Media")) {
+    return Response.json({ data: { target: { isFavourite: favouritesByAccount.has(token) } } });
+  }
+  if (query.includes("ToggleFavourite")) {
+    if (favouritesByAccount.has(token)) favouritesByAccount.delete(token);
+    else favouritesByAccount.add(token);
+    return Response.json({ data: { ToggleFavourite: { __typename: "Favourites" } } });
+  }
+  if (query.includes("media(type:")) {
+    assert.match(query, /mediaListEntry \{ entryId: id status progress \}/);
+    assert.equal(query.match(/type: ANIME/g)?.length, 1);
+    assert.ok(!query.includes("Sci-Fi"));
+    assert.equal(variables.genre, "Sci-Fi");
+    assert.equal(variables.search, "Example");
+    assert.deepEqual(variables.sort, ["SEARCH_MATCH"]);
+    return Response.json({ data: { Page: { media: [{ id: 42, mediaListEntry: { entryId: 101, progress: 5 } }] } } });
+  }
+  if (query.includes("statistics {")) {
+    return Response.json({ data: { User: { id: variables.id, name: variables.name, statistics: { anime: { count: 3 } } } } });
+  }
   if (query.includes("query MyList")) {
     const userId = Number(token.at(-1));
     assert.equal(variables.userId, userId);
@@ -86,6 +109,9 @@ globalThis.fetch = async (url, options) => {
   const favourites = Object.fromEntries(
     ["anime", "manga", "characters", "staff", "studios"].map(type => [type, { nodes: [] }]),
   );
+  if (/User\s*\(/.test(query)) {
+    return Response.json({ data: { User: { id: variables.id, name: variables.name, favourites } } });
+  }
   return Response.json({ data: { Viewer: { id: Number(token.at(-1)), name: token.slice(7), favourites } } });
 };
 
@@ -198,6 +224,41 @@ test("the exposed tools match the manifest and my list uses only the signed-in a
   assert.equal(manga.entries[0].entryId, 202);
   assert.equal(manga.perPage, 25);
   assert.equal((await getList(second, { type: "MANGA", title: "missing" })).total, 0);
+});
+
+test("profile, stats and lists default to the verified viewer and allow explicit targets", async () => {
+  const first = await login("user-1");
+  const second = await login("user-2");
+  const before = viewerRequests;
+  for (const [session, name, args, expected] of [
+    [first, "get_user_anime_list", { status: "CURRENT" }, { total: 2 }],
+    [second, "get_user_manga_list", {}, { total: 2 }],
+    [first, "get_user_profile", {}, { id: 1 }],
+    [second, "get_user_stats", {}, { id: 2 }],
+    [second, "get_user_profile", { user: 42 }, { id: 42 }],
+    [first, "get_user_stats", { user: "someone" }, { name: "someone" }],
+    [first, "search_anime", { term: "Example", filter: { type: "ANIME", genre: "Sci-Fi" } }, { media: [{ id: 42, mediaListEntry: { entryId: 101, progress: 5 } }] }],
+  ]) {
+    const response = await mcp(session.access_token, "tools/call", { name, arguments: args });
+    const body = await response.text();
+    const result = JSON.parse(body.replace(/^event: message\s+data: /, "")).result;
+    assert.ok(!result.isError, result.content[0].text);
+    const data = JSON.parse(result.content[0].text);
+    for (const [key, value] of Object.entries(expected)) assert.deepEqual(data[key], value);
+  }
+  assert.equal(viewerRequests, before);
+});
+
+test("repeating a desired favourite state does not toggle the account back", async () => {
+  const session = await login("user-1");
+  for (const [favourite, changed] of [[true, true], [true, false], [false, true], [false, false]]) {
+    const response = await mcp(session.access_token, "tools/call", {
+      name: "favourite_anime", arguments: { id: 42, favourite },
+    });
+    const body = await response.text();
+    const result = JSON.parse(body.replace(/^event: message\s+data: /, "")).result;
+    assert.deepEqual(JSON.parse(result.content[0].text), { kind: "anime", id: 42, favourite, changed });
+  }
 });
 
 test("partial list mutations preserve nested variables and top-level IDs", async () => {

@@ -11,16 +11,15 @@ export function registerRecommendationTools(
     "get_recommendations_for_media",
     "Get AniList recommendations for a specific media",
     {
-      mediaID: z.number().describe("The AniList media ID"),
+      mediaID: z.number().int().positive().describe("Media ID from search_anime, search_manga or get_my_list"),
       page: z
-        .number()
+        .number().int().positive()
         .optional()
         .default(1)
         .describe("Target a specific page number for recommendations"),
       perPage: z
-        .number()
-        .optional()
-        .default(25)
+        .number().int().positive()
+        .max(25).default(10)
         .describe("Limit the page amount (max 25 per AniList limits)"),
     },
     {
@@ -39,7 +38,7 @@ export function registerRecommendationTools(
           content: [
             {
               type: "text",
-              text: JSON.stringify(recommendationList, null, 2),
+              text: JSON.stringify(recommendationList),
             },
           ],
         };
