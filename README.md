@@ -1,5 +1,9 @@
 # AniList MCP Server
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAstralJaeger%2Fanilist-mcp&project-name=anilist-mcp)
+
+[Self-host on Vercel](#self-host-on-vercel) · [Local development](#local-development) · [Available tools](#available-tools)
+
 A Model Context Protocol (MCP) server that interfaces with the AniList API, allowing LLM clients to access and interact with anime, manga, character, staff, and user data from AniList.
 
 ## Features
@@ -10,13 +14,15 @@ A Model Context Protocol (MCP) server that interfaces with the AniList API, allo
 - Support for advanced filtering options
 - Retrieve genres and media tags
 - **Dual transport support**: Both HTTP and STDIO transports
-- **Cloud deployment ready**: Support Smithery and other platforms
+- **Account linking**: Sign in with AniList through OAuth on Vercel
 
 ## Requirements
 
-- Node.js 18+
+- Node.js 22 and pnpm for local development
 
 ## Local Installation (STDIO Transport)
+
+Follow [Local Development](#local-development), run `pnpm build`, and replace the example path below with the absolute path to your checkout.
 
 1. Add this server to your `mcp.json` / `claude_desktop_config.json`:
 
@@ -24,8 +30,8 @@ A Model Context Protocol (MCP) server that interfaces with the AniList API, allo
 {
   "mcpServers": {
     "anilist": {
-      "command": "npx",
-      "args": ["-y", "anilist-mcp"],
+      "command": "node",
+      "args": ["/path/to/anilist-mcp/dist/index.js"],
       "env": {
         "ANILIST_TOKEN": "your_api_token"
       }
@@ -39,22 +45,67 @@ You may remove the `env` object entirely, if you are not planning to use the Ani
 2. Restart your MCP client (e.g., Claude Desktop)
 3. Use the tools to interact with AniList
 
+## Self-host on Vercel
+
+Use your own Vercel project, AniList application and Upstash Redis database. Each user signs in to AniList through the browser. The server stores encrypted AniList credentials in Redis and issues separate tokens to ChatGPT.
+
+### 1. Deploy the server
+
+Click **Deploy with Vercel** above, or import this repository into Vercel. Select the Express preset and Node.js 22. Deploy once to get a stable production domain. Use that domain throughout, including for the OAuth callbacks. The first deployment serves public tools only.
+
+### 2. Register the AniList application
+
+In [AniList developer settings](https://anilist.co/settings/developer), create a client named **Watchlist Assistant for AniList**. Set its redirect URL to your production origin followed by `/oauth/anilist/callback`. For example, use `https://example.vercel.app/oauth/anilist/callback`. Save the client ID and secret.
+
+### 3. Configure production variables
+
+Connect an Upstash Redis database to the project. In Vercel, open **Settings → Environment Variables** and set these values for Production. Add them together before redeploying.
+
+| Variable | Value |
+| --- | --- |
+| `MCP_ORIGIN` | Your production origin, e.g. `https://example.vercel.app` |
+| `UPSTASH_REDIS_REST_URL` | Redis REST URL from Upstash |
+| `UPSTASH_REDIS_REST_TOKEN` | Redis REST token with read and write access |
+| `ANILIST_CLIENT_ID` | AniList application ID |
+| `ANILIST_CLIENT_SECRET` | AniList application secret |
+| `MCP_ENCRYPTION_KEY` | Base64-encoded random 32-byte key, stored only on Vercel |
+| `MCP_CLIENT_SECRET` | Separate random secret shared with ChatGPT |
+
+Run `openssl rand -base64 32` twice, once for each generated secret. Keep the entire output including any trailing `=`. Redeploy to enable OAuth discovery.
+
+### 4. Connect ChatGPT
+
+1. In [ChatGPT Plugins](https://chatgpt.com/plugins), choose **+ → Add custom MCP server**. Use your production origin followed by `/mcp`, e.g. `https://example.vercel.app/mcp`.
+2. Select OAuth with a predefined client. Enter `chatgpt` as the client ID and paste the exact `MCP_CLIENT_SECRET` value. Choose client secret POST if prompted and leave scopes blank.
+3. Create the plugin. Copy the exact production redirect URI from its management page into the Vercel production variable `CHATGPT_REDIRECT_URI`. The server accepts one registered ChatGPT callback.
+4. Redeploy again, then connect and approve access in AniList. The connection grants access to all tools, including list edits. Reconnect when the AniList credential expires.
+
+### 5. Verify the connection
+
+Open `/.well-known/oauth-authorization-server` on your domain and check that the JSON advertises `S256`. An anonymous request to the MCP endpoint should return HTTP 401 with a `WWW-Authenticate` header.
+
+```bash
+curl -i https://example.vercel.app/mcp \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+In a new ChatGPT conversation, select the plugin and ask which AniList account you are signed in as. The `get_authorized_user` tool should return your profile. If login fails, check both callback URLs and confirm you redeployed after changing the variables.
+
 ## Server Deployment (HTTP Transport)
 
-### Self-Hosting
+### Local HTTP server
 Follow the [Local Development](#local-development) instructions to set up the project locally, then run:
 ```bash
 pnpm run start:http
 ```
 This will start the server on port 8081 by default. You can change the port by setting the `PORT` environment variable.
 
-### Cloud Deployment
-
-You can deploy this MCP server to any cloud platform that supports Node.js server applications.
-
-You can also deploy via MCP platforms like [Smithery](https://smithery.ai/server/@yuna0x0/anilist-mcp).
-
 ## Configuration
+
+These options apply to local and standalone servers. For Vercel, follow the [OAuth setup](#self-host-on-vercel).
+
 ### Environment Variables (STDIO Transport and HTTP Transport server where host provides the config)
 
 When using the STDIO transport or hosting the HTTP transport server, you can pass configuration via environment variables:
@@ -176,7 +227,7 @@ This project uses [pnpm](https://pnpm.io) as its package manager.
 Clone the repository and install dependencies:
 
 ```bash
-git clone https://github.com/yuna0x0/anilist-mcp.git
+git clone https://github.com/AstralJaeger/anilist-mcp.git
 cd anilist-mcp
 pnpm install
 ```
@@ -198,9 +249,6 @@ ANILIST_TOKEN=your_api_token
 You can use the MCP Inspector to test and debug the AniList MCP server:
 
 ```bash
-npx @modelcontextprotocol/inspector -e ANILIST_TOKEN=your_api_token npx anilist-mcp
-
-# Use this instead when Local Development
 pnpm run inspector
 ```
 
@@ -217,17 +265,17 @@ This is particularly useful for testing your setup before connecting it to MCP c
 
 Pull from GitHub Container Registry:
 ```bash
-docker pull ghcr.io/yuna0x0/anilist-mcp
+docker pull ghcr.io/astraljaeger/anilist-mcp
 ```
 
 Docker build (Local Development):
 ```bash
-docker build -t ghcr.io/yuna0x0/anilist-mcp .
+docker build -t ghcr.io/astraljaeger/anilist-mcp .
 ```
 
 Docker multi-platform build (Local Development):
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/yuna0x0/anilist-mcp .
+docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/astraljaeger/anilist-mcp .
 ```
 
 ## MCP Bundles (MCPB)
@@ -239,8 +287,11 @@ pnpm run pack:mcpb
 
 ## Security Notice
 
-This MCP server accepts your AniList API token in the .env file, environment variable or HTTP header. Keep this information secure and never commit it to version control.
+Keep secrets in your hosting provider’s environment settings or a local `.env` file. On Vercel, use OAuth for private tools.
 
 ## License
+
+This fork builds on [yuna0x0/anilist-mcp](https://github.com/yuna0x0/anilist-mcp).
+
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

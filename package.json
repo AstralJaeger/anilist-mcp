@@ -4,11 +4,11 @@
   "mcpName": "io.github.yuna0x0/anilist-mcp",
   "description": "AniList MCP server for accessing AniList API data",
   "type": "module",
-  "module": "index.ts",
+  "module": "dist/index.js",
   "author": "yuna0x0 <yuna@yuna0x0.com>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yuna0x0/anilist-mcp.git"
+    "url": "https://github.com/AstralJaeger/anilist-mcp.git"
   },
   "license": "MIT",
   "bin": {
@@ -62,7 +62,7 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   },
   "packageManager": "pnpm@10.24.0+sha512.01ff8ae71b4419903b65c60fb2dc9d34cf8bb6e06d03bde112ef38f7a34d6904c424ba66bea5cdcf12890230bf39f9580473140ed9c946fef328b6e5238a345a"
 }

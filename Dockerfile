@@ -30,10 +30,9 @@ LABEL org.opencontainers.image.title="AniList MCP"
 LABEL org.opencontainers.image.description="AniList MCP server for accessing AniList API data"
 LABEL org.opencontainers.image.version="1.4.0"
 
-LABEL org.opencontainers.image.vendor="yuna0x0"
 LABEL org.opencontainers.image.authors="yuna0x0 <yuna@yuna0x0.com>"
-LABEL org.opencontainers.image.url="https://github.com/yuna0x0/anilist-mcp"
-LABEL org.opencontainers.image.source="https://github.com/yuna0x0/anilist-mcp"
+LABEL org.opencontainers.image.url="https://github.com/AstralJaeger/anilist-mcp"
+LABEL org.opencontainers.image.source="https://github.com/AstralJaeger/anilist-mcp"
 LABEL org.opencontainers.image.licenses="MIT"
 
 LABEL io.modelcontextprotocol.server.name="io.github.yuna0x0/anilist-mcp"
