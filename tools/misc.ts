@@ -112,36 +112,6 @@ export function registerMiscTools(
     },
   );
 
-  // anilist.siteStatistics()
-  server.tool(
-    "get_site_statistics",
-    "Get AniList site statistics over the last seven days",
-    {},
-    {
-      title: "Get Site Statistics",
-      readOnlyHint: true,
-      openWorldHint: true,
-    },
-    async () => {
-      try {
-        const statistics = await anilist.siteStatistics();
-        return {
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify(statistics, null, 2),
-            },
-          ],
-        };
-      } catch (error: any) {
-        return {
-          content: [{ type: "text", text: `Error: ${error.message}` }],
-          isError: true,
-        };
-      }
-    },
-  );
-
   // anilist.studio()
   server.tool(
     "get_studio",

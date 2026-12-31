@@ -3,7 +3,60 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type AniList from "@yuna0x0/anilist-node";
 import type { ConfigSchema } from "../utils/schemas.js";
 import { requireAuth } from "../utils/auth.js";
-import { UpdateEntryOptionsSchema } from "../utils/schemas.js";
+import { EntryStatusSchema, MediaTypeSchema, UpdateEntryOptionsSchema } from "../utils/schemas.js";
+
+async function requestListData(
+  anilistToken: string,
+  query: string,
+  variables: Record<string, unknown> = {},
+) {
+  const response = await fetch("https://graphql.anilist.co", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Authorization: `Bearer ${anilistToken}`,
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+  const body = await response.json();
+  if (!response.ok || body.errors) {
+    const message =
+      body.errors?.map((error: { message: string }) => error.message).join("; ")
+      || response.statusText;
+    throw new Error(message);
+  }
+  return body.data;
+}
+
+interface ListEntry {
+  id: number;
+  mediaId: number;
+  status: string;
+  progress: number;
+  progressVolumes: number;
+  score: number;
+  updatedAt: number;
+  media: {
+    title: { english: string | null; romaji: string | null; native: string | null };
+    episodes: number | null;
+    chapters: number | null;
+    volumes: number | null;
+  };
+}
+
+const myListQuery = `
+query MyList($userId: Int!, $type: MediaType!, $status: MediaListStatus, $chunk: Int!) {
+  MediaListCollection(userId: $userId, type: $type, status: $status, chunk: $chunk) {
+    hasNextChunk
+    lists {
+      entries {
+        id mediaId status progress progressVolumes score updatedAt
+        media { title { english romaji native } episodes chapters volumes }
+      }
+    }
+  }
+}`;
 
 async function saveMediaListEntry(
   anilistToken: string,
@@ -64,25 +117,8 @@ mutation SaveMediaListEntry(
   }
 }`;
 
-  const response = await fetch("https://graphql.anilist.co", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      Authorization: `Bearer ${anilistToken}`,
-    },
-    body: JSON.stringify({ query, variables }),
-  });
-
-  const body = await response.json();
-  if (!response.ok || body.errors) {
-    const message =
-      body.errors?.map((error: { message: string }) => error.message).join("; ")
-      || response.statusText;
-    throw new Error(message);
-  }
-
-  return body.data.SaveMediaListEntry;
+  const data = await requestListData(anilistToken, query, variables);
+  return data.SaveMediaListEntry;
 }
 
 export function registerListsTools(
@@ -90,6 +126,58 @@ export function registerListsTools(
   anilist: AniList,
   config: z.infer<typeof ConfigSchema>,
 ) {
+  server.tool(
+    "get_my_list",
+    "[Requires Login] Find entries on your own anime or manga list by status and title. Returns progress, media IDs and list entry IDs for updates.",
+    {
+      type: MediaTypeSchema.describe("ANIME or MANGA"),
+      status: EntryStatusSchema.optional().describe("Use CURRENT for watching or reading, PLANNING for the backlog"),
+      title: z.string().trim().min(1).optional().describe("Partial English, romaji or native title"),
+      page: z.number().int().min(1).default(1),
+      perPage: z.number().int().min(1).max(50).default(25),
+    },
+    { title: "Get My List", readOnlyHint: true, openWorldHint: true },
+    async ({ type, status, title, page, perPage }) => {
+      const auth = requireAuth(config.anilistToken);
+      if (!auth.isAuthorized) return auth.errorResponse;
+
+      try {
+        const token = config.anilistToken!;
+        const { Viewer } = await requestListData(token, "query { Viewer { id } }");
+        if (!Number.isSafeInteger(Viewer?.id)) throw new Error("Unable to identify the signed-in AniList user");
+
+        const entries = new Map<number, ListEntry>();
+        const search = title?.toLowerCase();
+        let chunk = 1;
+        // A single entry can appear in both a status list and several custom lists.
+        while (true) {
+          const { MediaListCollection } = await requestListData(token, myListQuery, {
+            userId: Viewer.id, type, status, chunk,
+          });
+          for (const list of MediaListCollection.lists) {
+            for (const entry of list.entries as ListEntry[]) {
+              if (search && !Object.values(entry.media.title).some(value => value?.toLowerCase().includes(search))) {
+                continue;
+              }
+              entries.set(entry.id, entry);
+            }
+          }
+          if (!MediaListCollection.hasNextChunk) break;
+          chunk++;
+        }
+        const offset = (page - 1) * perPage;
+        const results = [...entries.values()]
+          .sort((a, b) => b.updatedAt - a.updatedAt || b.id - a.id)
+          .slice(offset, offset + perPage)
+          .map(({ id, media, ...entry }) => ({ entryId: id, ...entry, ...media }));
+        const result = { type, page, perPage, total: entries.size, hasNextPage: offset + perPage < entries.size, entries: results };
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return { content: [{ type: "text", text: String(error) }], isError: true };
+      }
+    },
+  );
+
   // anilist.lists.addEntry()
   server.tool(
     "add_list_entry",

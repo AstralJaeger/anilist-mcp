@@ -141,18 +141,11 @@ https://anilist.co/api/v2/oauth/pin
 ### Misc Tools
 - **get_genres**: Get all available genres on AniList
 - **get_media_tags**: Get all available media tags on AniList
-- **get_site_statistics**: Get AniList site statistics over the last seven days
 - **get_studio**: Get information about a studio by its AniList ID or name
 - **favourite_studio**: [Requires Login] Favourite or unfavourite a studio by its ID
 
-### Activity Tools
-- **delete_activity**: [Requires Login] Delete the current authorized user's activity post
-- **get_activity**: Get a specific AniList activity by its ID
-- **get_user_activity**: Fetch activities from a user
-- **post_message_activity**: [Requires Login] Post a new message activity or update an existing one
-- **post_text_activity**: [Requires Login] Post a new text activity or update an existing one
-
 ### List Tools
+- **get_my_list**: [Requires Login] Find entries on your own anime or manga list by status and title. Returns the list entry ID for updates and the media ID for lookups.
 - **get_user_anime_list**: Get a user's anime list
 - **get_user_manga_list**: Get a user's manga list
 - **add_list_entry**: [Requires Login] Add an entry to the authorized user's list
@@ -170,15 +163,11 @@ https://anilist.co/api/v2/oauth/pin
 - **get_staff**: Get information about staff member by their AniList ID
 - **favourite_character**: [Requires Login] Favourite or unfavourite a character by its ID
 - **favourite_staff**: [Requires Login] Favourite or unfavourite a staff member by their ID
-- **get_todays_birthday_characters**: Get all characters whose birthday is today
-- **get_todays_birthday_staff**: Get all staff members whose birthday is today
 
 ### Recommendation Tools
-- **get_recommendation**: Get an AniList recommendation by its ID
 - **get_recommendations_for_media**: Get AniList recommendations for a specific media
 
 ### Search Tools
-- **search_activity**: Search for activities on AniList
 - **search_anime**: Search for anime with query term and filters
 - **search_manga**: Search for manga with query term and filters
 - **search_character**: Search for characters based on a query term
@@ -186,21 +175,18 @@ https://anilist.co/api/v2/oauth/pin
 - **search_studio**: Search for studios based on a query term
 - **search_user**: Search for users on AniList
 
-### Thread Tools
-- **get_thread**: Get a specific thread by its AniList ID
-- **get_thread_comments**: Get comments for a specific thread
-- **delete_thread**: [Requires Login] Delete a thread by its ID
-
 ### User Tools
 - **get_user_profile**: Get a user's AniList profile
 - **get_user_stats**: Get a user's AniList statistics
-- **get_full_user_info**: Get a user's complete profile and stats information
-- **get_user_recent_activity**: Get recent activity from a user
 - **get_authorized_user**: [Requires Login] Get profile information of the currently authorized user
-- **follow_user**: [Requires Login] Follow or unfollow a user by their ID
-- **update_user**: [Requires Login] Update user settings
 
 ## Example Usage
+
+### Check my progress
+
+> What anime am I currently watching, and which episode am I on?
+
+Use `get_my_list` with `{"type":"ANIME","status":"CURRENT"}`. Add a `title` to search across English, romaji and native titles. The tool returns 25 entries per page by default. Use `page` and `perPage` to browse more results.
 
 ### Basic Anime Search
 

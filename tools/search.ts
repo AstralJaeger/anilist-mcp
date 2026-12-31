@@ -1,68 +1,9 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type AniList from "@yuna0x0/anilist-node";
-import type { ConfigSchema } from "../utils/schemas.js";
-import {
-  ActivityFilterTypesSchema,
-  MediaFilterTypesSchema,
-} from "../utils/schemas.js";
+import { MediaFilterTypesSchema } from "../utils/schemas.js";
 
 export function registerSearchTools(server: McpServer, anilist: AniList) {
-  // anilist.searchEntry.activity()
-  server.tool(
-    "search_activity",
-    "Search for activities on AniList",
-    {
-      activityID: z
-        .number()
-        .optional()
-        .describe(
-          "The activity ID to lookup (leave it as undefined for no specific ID)",
-        ),
-      filter: ActivityFilterTypesSchema.optional().describe(
-        "Filter object for searching activities (leave it as undefined for no specific filter)",
-      ),
-      page: z
-        .number()
-        .optional()
-        .default(1)
-        .describe("Page number for results"),
-      perPage: z
-        .number()
-        .optional()
-        .default(5)
-        .describe("Results per page (max 25)"),
-    },
-    {
-      title: "AniList Activity Search",
-      readOnlyHint: true,
-      openWorldHint: true,
-    },
-    async ({ activityID, filter, page, perPage }) => {
-      try {
-        const results = await anilist.searchEntry.activity(
-          activityID,
-          filter,
-          page,
-          perPage,
-        );
-        return {
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify(results, null, 2),
-            },
-          ],
-        };
-      } catch (error: any) {
-        return {
-          content: [{ type: "text", text: `Error: ${error.message}` }],
-          isError: true,
-        };
-      }
-    },
-  );
-
   // anilist.searchEntry.anime()
   server.tool(
     "search_anime",
