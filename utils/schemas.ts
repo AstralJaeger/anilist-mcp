@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const ConfigSchema = z.object({
+  viewerId: z.number().int().positive().optional(),
   anilistToken: z
     .string()
     .optional()
@@ -93,34 +94,30 @@ export const EntryStatusSchema = z.enum([
   "REPEATING",
 ]);
 
-export const FuzzyDateSchema = z.object({
-  year: z.number().nullable(),
-  month: z.number().nullable(),
-  day: z.number().nullable(),
-});
+const FuzzyDateSchema = z.number().int().describe("Date as YYYYMMDD, e.g. 20240101.");
 
 export const UpdateEntryOptionsSchema = z
   .object({
-    id: z.number().optional().describe("The ID of the list entry"),
-    mediaId: z.number().optional().describe("The ID of the media to add"),
+    id: z.number().optional().describe("Legacy field. The top-level ID takes priority."),
+    mediaId: z.number().optional().describe("Legacy field. The top-level ID takes priority."),
     status: EntryStatusSchema.optional().describe(
       "The status of the media on the list",
     ),
-    score: z.number().optional().describe("The score given to the media"),
+    score: z.number().optional().describe("Score in your AniList scoring format. Use scoreRaw for a 0–100 score."),
     scoreRaw: z
-      .number()
+      .number().int().min(0).max(100)
       .optional()
       .describe("The raw score in 100 point format"),
     progress: z
-      .number()
+      .number().int().nonnegative()
       .optional()
-      .describe("The amount of episodes/chapters consumed"),
+      .describe("Absolute number of episodes watched or chapters read. Use 8 after finishing episode 8."),
     progressVolumes: z
-      .number()
+      .number().int().nonnegative()
       .optional()
       .describe("The amount of volumes read (manga only)"),
     repeat: z
-      .number()
+      .number().int().nonnegative()
       .optional()
       .describe("Amount of times the media has been repeated"),
     priority: z.number().optional().describe("Priority level of the media"),
@@ -140,7 +137,7 @@ export const UpdateEntryOptionsSchema = z
     advancedScores: z
       .array(z.number())
       .optional()
-      .describe("Advanced scores as an object"),
+      .describe("Advanced scores in the order configured on AniList"),
     startedAt: z
       .object({
         year: z.number(),
@@ -167,9 +164,7 @@ export const MediaFilterTypesSchema = z.object({
   endDate: FuzzyDateSchema.optional().describe("The end date of the media"),
   season: MediaSeasonSchema.optional().describe("The season the media aired"),
   seasonYear: z.number().optional().describe("The year of the season"),
-  type: MediaTypeSchema.optional().describe(
-    "The type of the media (ANIME or MANGA)",
-  ),
+  type: MediaTypeSchema.optional().describe("Optional legacy field. The search tool already selects the type."),
   format: MediaFormatSchema.optional().describe("The format of the media"),
   status: MediaStatusSchema.optional().describe(
     "The current status of the media",
@@ -216,16 +211,16 @@ export const MediaFilterTypesSchema = z.object({
     .number()
     .optional()
     .describe("Filter by the media's popularity"),
-  source: MediaFormatSchema.optional().describe(
+  source: MediaSourceSchema.optional().describe(
     "Filter by the media's source type",
   ),
   countryOfOrigin: z
-    .number()
+    .string().length(2).toUpperCase()
     .optional()
     .describe(
       "Filter by the country where the media was created (ISO 3166-1 alpha-2 country code)",
     ),
-  search: z.string().optional().describe("Filter by search query"),
+  search: z.string().trim().min(1).optional().describe("Legacy title filter. Prefer term."),
   id_not: z
     .number()
     .optional()

@@ -72,12 +72,14 @@ app.post("/mcp", async (req: Request, res: Response) => {
   try {
     // Parse configuration
     let anilistToken: string | undefined;
+    let viewerId: number | undefined;
     if (oauth) {
       const bearer = req.headers.authorization?.match(/^Bearer (\S+)$/i);
       if (bearer) {
         try {
           const auth = await oauth.verifyAccessToken(bearer[1]);
           anilistToken = auth.extra?.anilistToken as string;
+          viewerId = auth.extra?.viewerId as number;
         } catch {
           anilistToken = undefined;
         }
@@ -94,6 +96,7 @@ app.post("/mcp", async (req: Request, res: Response) => {
     // Validate and parse configuration
     const config = ConfigSchema.parse({
       anilistToken,
+      viewerId,
     });
 
     const server = createServer({ config });

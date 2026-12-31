@@ -25,10 +25,10 @@ export function registerAllTools(
   config: z.infer<typeof ConfigSchema>,
 ) {
   registerMiscTools(server, anilist, config);
-  registerListsTools(server, anilist, config);
+  registerListsTools(server, config);
   registerMediaTools(server, anilist, config);
   registerPeopleTools(server, anilist, config);
   registerRecommendationTools(server, anilist);
-  registerSearchTools(server, anilist);
+  registerSearchTools(server, anilist, config);
   registerUserTools(server, anilist, config);
 }

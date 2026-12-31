@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type AniList from "@yuna0x0/anilist-node";
 import type { ConfigSchema } from "../utils/schemas.js";
+import { optionalUser, requestAniList, resolveUser } from "../utils/anilist.js";
 import { requireAuth } from "../utils/auth.js";
 
 export function registerUserTools(
@@ -12,7 +13,7 @@ export function registerUserTools(
   // anilist.user.getAuthorized()
   server.tool(
     "get_authorized_user",
-    "[Requires Login] Get profile information of the currently authorized user",
+    "[Requires Login] Identify the signed-in AniList account by ID, username and profile URL",
     {},
     {
       title: "Get Authorized User",
@@ -26,12 +27,13 @@ export function registerUserTools(
           return auth.errorResponse;
         }
 
-        const profile = await anilist.user.getAuthorized();
+        const { Viewer: profile } = await requestAniList(config.anilistToken, "query { Viewer { id name siteUrl } }");
+        if (!profile) throw new Error("Reconnect your AniList account.");
         return {
           content: [
             {
               type: "text",
-              text: JSON.stringify(profile, null, 2),
+              text: JSON.stringify(profile),
             },
           ],
         };
@@ -47,23 +49,30 @@ export function registerUserTools(
   // anilist.user.profile()
   server.tool(
     "get_user_profile",
-    "Get a user's AniList profile",
+    "Get the signed-in AniList profile by default, or specify another user.",
     {
-      user: z.union([z.number(), z.string()]).describe("Username or user ID"),
+      user: optionalUser,
+      fullData: z.boolean().default(false).describe("Include the full profile and favourites."),
     },
     {
       title: "Get User Profile",
       readOnlyHint: true,
       openWorldHint: true,
     },
-    async ({ user }) => {
+    async ({ user, fullData }) => {
       try {
-        const profile = await anilist.user.profile(user);
+        const account = await resolveUser(config, user);
+        const profile = fullData
+          ? await anilist.user.profile(account)
+          : (await requestAniList(config.anilistToken, `
+            query ($id: Int, $name: String) {
+              User(id: $id, name: $name) { id name siteUrl about avatar { medium } }
+            }`, typeof account === "number" ? { id: account } : { name: account })).User;
         return {
           content: [
             {
               type: "text",
-              text: JSON.stringify(profile, null, 2),
+              text: JSON.stringify(profile),
             },
           ],
         };
@@ -79,23 +88,36 @@ export function registerUserTools(
   // anilist.user.stats()
   server.tool(
     "get_user_stats",
-    "Get a user's AniList statistics",
+    "Get anime and manga totals, scores and progress for the signed-in account, or specify another user.",
     {
-      user: z.union([z.number(), z.string()]).describe("Username or user ID"),
+      user: optionalUser,
+      fullData: z.boolean().default(false).describe("Include detailed breakdowns by genre, staff and format."),
     },
     {
       title: "Get User Stats",
       readOnlyHint: true,
       openWorldHint: true,
     },
-    async ({ user }) => {
+    async ({ user, fullData }) => {
       try {
-        const stats = await anilist.user.stats(user);
+        const account = await resolveUser(config, user);
+        const stats = fullData
+          ? await anilist.user.stats(account)
+          : (await requestAniList(config.anilistToken, `
+            query ($id: Int, $name: String) {
+              User(id: $id, name: $name) {
+                id name
+                statistics {
+                  anime { count meanScore minutesWatched episodesWatched }
+                  manga { count meanScore chaptersRead volumesRead }
+                }
+              }
+            }`, typeof account === "number" ? { id: account } : { name: account })).User;
         return {
           content: [
             {
               type: "text",
-              text: JSON.stringify(stats, null, 2),
+              text: JSON.stringify(stats),
             },
           ],
         };

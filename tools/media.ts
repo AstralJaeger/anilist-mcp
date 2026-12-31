@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type AniList from "@yuna0x0/anilist-node";
 import type { ConfigSchema } from "../utils/schemas.js";
-import { requireAuth } from "../utils/auth.js";
+import { registerFavourite } from "./favourites.js";
 import { filterMedia, type FilteredMediaEntry } from "../utils/mediaFilter.js";
 
 export function registerMediaTools(
@@ -16,8 +16,8 @@ export function registerMediaTools(
     "Get detailed information about anime by AniList ID(s)",
     {
       ids: z
-        .union([z.number(), z.array(z.number())])
-        .describe("The AniList ID or array of IDs of the anime"),
+        .union([z.number().int().positive(), z.array(z.number().int().positive()).min(1).max(10)])
+        .describe("An AniList media ID or up to 10 IDs for the anime"),
       fullData: z
         .boolean()
         .optional()
@@ -50,7 +50,7 @@ export function registerMediaTools(
           content: [
             {
               type: "text",
-              text: JSON.stringify(res, null, 2),
+              text: JSON.stringify(res),
             },
           ],
         };
@@ -63,91 +63,9 @@ export function registerMediaTools(
     },
   );
 
-  // anilist.media.favouriteAnime()
-  server.tool(
-    "favourite_anime",
-    "[Requires Login] Favourite or unfavourite an anime by its ID",
-    {
-      id: z
-        .number()
-        .describe("The AniList ID of the anime to favourite/unfavourite"),
-    },
-    {
-      title: "Favourite/Unfavourite Anime",
-      readOnlyHint: false,
-      destructiveHint: true,
-      idempotentHint: false,
-      openWorldHint: true,
-    },
-    async ({ id }) => {
-      try {
-        const auth = requireAuth(config.anilistToken);
-        if (!auth.isAuthorized) {
-          return auth.errorResponse;
-        }
+  registerFavourite(server, config.anilistToken, "anime");
 
-        const result = await anilist.media.favouriteAnime(id);
-        return {
-          content: [
-            {
-              type: "text",
-              text: result
-                ? `Successfully added anime with ID ${id} to favourites.`
-                : `Anime with ID ${id} was removed from favourites or operation failed.`,
-            },
-          ],
-        };
-      } catch (error: any) {
-        return {
-          content: [{ type: "text", text: `Error: ${error.message}` }],
-          isError: true,
-        };
-      }
-    },
-  );
-
-  // anilist.media.favouriteManga()
-  server.tool(
-    "favourite_manga",
-    "[Requires Login] Favourite or unfavourite a manga by its ID",
-    {
-      id: z
-        .number()
-        .describe("The AniList ID of the manga to favourite/unfavourite"),
-    },
-    {
-      title: "Favourite/Unfavourite Manga",
-      readOnlyHint: false,
-      destructiveHint: true,
-      idempotentHint: false,
-      openWorldHint: true,
-    },
-    async ({ id }) => {
-      try {
-        const auth = requireAuth(config.anilistToken);
-        if (!auth.isAuthorized) {
-          return auth.errorResponse;
-        }
-
-        const result = await anilist.media.favouriteManga(id);
-        return {
-          content: [
-            {
-              type: "text",
-              text: result
-                ? `Successfully added manga with ID ${id} to favourites.`
-                : `Manga with ID ${id} was removed from favourites or operation failed.`,
-            },
-          ],
-        };
-      } catch (error: any) {
-        return {
-          content: [{ type: "text", text: `Error: ${error.message}` }],
-          isError: true,
-        };
-      }
-    },
-  );
+  registerFavourite(server, config.anilistToken, "manga");
 
   // anilist.media.manga()
   server.tool(
@@ -155,8 +73,8 @@ export function registerMediaTools(
     "Get detailed information about manga by AniList ID(s)",
     {
       ids: z
-        .union([z.number(), z.array(z.number())])
-        .describe("The AniList ID or array of IDs of the manga"),
+        .union([z.number().int().positive(), z.array(z.number().int().positive()).min(1).max(10)])
+        .describe("An AniList media ID or up to 10 IDs for the manga"),
       fullData: z
         .boolean()
         .optional()
@@ -189,7 +107,7 @@ export function registerMediaTools(
           content: [
             {
               type: "text",
-              text: JSON.stringify(res, null, 2),
+              text: JSON.stringify(res),
             },
           ],
         };
