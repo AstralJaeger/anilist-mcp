@@ -31,11 +31,11 @@ export function installOAuth(app: Express) {
   const client = {
     client_id: "chatgpt",
     client_secret: process.env.MCP_CLIENT_SECRET!,
-    redirect_uris: [process.env.CHATGPT_REDIRECT_URI!],
+    redirect_uris: process.env.CHATGPT_REDIRECT_URI ? [process.env.CHATGPT_REDIRECT_URI] : [],
     token_endpoint_auth_method: "client_secret_post",
   };
   if (issuer.protocol !== "https:" || issuer.href !== issuer.origin + "/" ||
-      key.length !== 32 || !client.client_secret || !client.redirect_uris[0] ||
+      key.length !== 32 || !client.client_secret ||
       !process.env.ANILIST_CLIENT_ID || !process.env.ANILIST_CLIENT_SECRET) {
     throw new Error("Missing OAuth configuration");
   }
