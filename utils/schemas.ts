@@ -84,59 +84,6 @@ export const MediaSortSchema = z.enum([
   "FAVOURITES_DESC",
 ]);
 
-export const ActivitySortSchema = z.enum(["ID", "ID_DESC"]);
-
-export const ActivityTypeSchema = z.enum([
-  "TEXT",
-  "ANIME_LIST",
-  "MANGA_LIST",
-  "MESSAGE",
-  "MEDIA_LIST",
-]);
-
-export const UserTitleLanguageSchema = z.enum([
-  "ROMAJI",
-  "ENGLISH",
-  "NATIVE",
-  "ROMAJI_STYLISED",
-  "ENGLISH_STYLISED",
-  "NATIVE_STYLISED",
-]);
-
-export const UserStaffNameLanguageSchema = z.enum([
-  "ROMAJI",
-  "NATIVE",
-  "ROMAJI_WESTERN",
-]);
-
-export const ScoreFormatSchema = z.enum([
-  "POINT_100",
-  "POINT_10_DECIMAL",
-  "POINT_10",
-  "POINT_5",
-  "POINT_3",
-]);
-
-export const NotificationTypeSchema = z.enum([
-  "ACTIVITY_MESSAGE",
-  "ACTIVITY_REPLY",
-  "FOLLOWING",
-  "ACTIVITY_MENTION",
-  "THREAD_COMMENT_MENTION",
-  "THREAD_SUBSCRIBED",
-  "THREAD_COMMENT_REPLY",
-  "AIRING",
-  "ACTIVITY_LIKE",
-  "ACTIVITY_REPLY_LIKE",
-  "THREAD_LIKE",
-  "THREAD_COMMENT_LIKE",
-  "ACTIVITY_REPLY_SUBSCRIBED",
-  "RELATED_MEDIA_ADDITION",
-  "MEDIA_DATA_CHANGE",
-  "MEDIA_MERGE",
-  "MEDIA_DELETION",
-]);
-
 export const EntryStatusSchema = z.enum([
   "CURRENT",
   "PLANNING",
@@ -146,61 +93,10 @@ export const EntryStatusSchema = z.enum([
   "REPEATING",
 ]);
 
-export const NotificationOptionsSchema = z.object({
-  type: NotificationTypeSchema,
-  enabled: z.boolean(),
-});
-
 export const FuzzyDateSchema = z.object({
   year: z.number().nullable(),
   month: z.number().nullable(),
   day: z.number().nullable(),
-});
-
-export const MediaListOptionsSchema = z.object({
-  sectionOrder: z.array(z.string()),
-  splitCompletedSectionByFormat: z.boolean(),
-  customLists: z.array(z.string()),
-  advancedScoring: z.array(z.string()),
-  advancedScoringEnabled: z.boolean(),
-});
-
-export const MediaListOptionsInputSchema = MediaListOptionsSchema.extend({
-  theme: z.string(),
-});
-
-export const UserOptionsInputSchema = z.object({
-  about: z.string().describe("The user's description"),
-  titleLanguage: UserTitleLanguageSchema.describe(
-    "The user's preferred title language",
-  ),
-  displayAdultContent: z
-    .boolean()
-    .describe("True if the user wants to display adult content"),
-  airingNotifications: z
-    .boolean()
-    .describe("True if the user wants airing notifications"),
-  profileColor: z.string().describe("The user's profile highlight color"),
-  activityMergeTime: z
-    .number()
-    .describe(
-      "The minutes between activity for them to be merged together. 0 is Never, Above 2 weeks (20160 mins) is always.",
-    ),
-  staffNameLanguage: UserStaffNameLanguageSchema.describe(
-    "The user's preferred way to see staff and characters",
-  ),
-  notificationOptions: z
-    .array(NotificationOptionsSchema)
-    .describe("The user's notification options"),
-  timezone: z.string().describe("The user's timezone offset format"),
-  scoreFormat: ScoreFormatSchema.describe("The user's score format"),
-  rowOrder: z.string().describe("The user's default list order"),
-  animeListOptions: MediaListOptionsInputSchema.describe(
-    "The user's options for anime lists",
-  ),
-  mangaListOptions: MediaListOptionsInputSchema.describe(
-    "The user's options for manga lists",
-  ),
 });
 
 export const UpdateEntryOptionsSchema = z
@@ -263,106 +159,6 @@ export const UpdateEntryOptionsSchema = z
       .describe("When the user completed the media"),
   })
   .describe("Values to save with the entry");
-
-export const ActivityFilterTypesSchema = z.object({
-  id: z.number().optional().describe("The id of the activity"),
-  userId: z
-    .number()
-    .optional()
-    .describe("The userID of the account with the activity"),
-  messengerId: z.number().optional().describe("The ID of who sent the message"),
-  mediaId: z.number().optional().describe("The ID of the media"),
-  type: ActivityTypeSchema.optional().describe("The type of activity"),
-  isFollowing: z
-    .boolean()
-    .optional()
-    .describe(
-      "[Requires Login] Filter users by who is following the authorized user",
-    ),
-  hasReplies: z
-    .boolean()
-    .optional()
-    .describe("Filter by which activities have replies"),
-  hasRepliesOrTypeText: z
-    .boolean()
-    .optional()
-    .describe("Filter by which activities have replies or text"),
-  createdAt: z
-    .number()
-    .optional()
-    .describe("The time at which the activity was created"),
-  id_not: z
-    .number()
-    .optional()
-    .describe("Exclude an activity with the given ID"),
-  id_in: z
-    .array(z.number())
-    .optional()
-    .describe("Include any activities with the given IDs"),
-  id_not_in: z
-    .array(z.number())
-    .optional()
-    .describe("Excludes any activities with the given IDs"),
-  userId_not: z
-    .number()
-    .optional()
-    .describe("Exclude any activity with the given userID"),
-  userId_in: z
-    .array(z.number())
-    .optional()
-    .describe("Includes any activity with the given userIDs"),
-  userId_not_in: z
-    .array(z.number())
-    .optional()
-    .describe("Exclude any activity with the given userIDs"),
-  messengerId_not: z
-    .number()
-    .optional()
-    .describe("Exclude any activity with the given message sender ID"),
-  messengerId_in: z
-    .array(z.number())
-    .optional()
-    .describe("Include any activity with the given message sender IDs"),
-  messengerId_not_in: z
-    .array(z.number())
-    .optional()
-    .describe("Exclude any activity with the given message sender IDs"),
-  mediaId_not: z
-    .number()
-    .optional()
-    .describe("Exclude any activity with the given media ID"),
-  mediaId_in: z
-    .array(z.number())
-    .optional()
-    .describe("Include any activity with the given media IDs"),
-  mediaId_not_in: z
-    .array(z.number())
-    .optional()
-    .describe("Exclude any activity with the given media IDs"),
-  type_not: ActivityTypeSchema.optional().describe(
-    "Exclude any activity with the same ActivityType",
-  ),
-  type_in: z
-    .array(ActivityTypeSchema)
-    .optional()
-    .describe("Include any activity with the given ActivityTypes"),
-  type_not_in: z
-    .array(ActivityTypeSchema)
-    .optional()
-    .describe("Exclude any activity with the given ActivityTypes"),
-  createdAt_greater: z
-    .number()
-    .optional()
-    .describe("Include any activity created at the given date or more recent"),
-  createdAt_lesser: z
-    .number()
-    .optional()
-    .describe("Include any activity created at the given date or less recent"),
-  sort: z
-    .array(ActivitySortSchema)
-    .optional()
-    .describe("Sort the query by the parameters given."),
-});
 
 export const MediaFilterTypesSchema = z.object({
   id: z.number().optional().describe("The AniList ID"),

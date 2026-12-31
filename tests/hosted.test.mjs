@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
 import { after, test } from "node:test";
 import { Redis } from "@upstash/redis";
 
@@ -63,6 +64,21 @@ globalThis.fetch = async (url, options) => {
   const token = new Headers(options.headers).get("authorization");
   assert.match(token, /^Bearer user-[12]$/);
   const { query, variables } = JSON.parse(options.body);
+  if (query.includes("query MyList")) {
+    const userId = Number(token.at(-1));
+    assert.equal(variables.userId, userId);
+    assert.equal(variables.type, userId === 1 ? "ANIME" : "MANGA");
+    assert.equal(variables.status, userId === 1 ? "CURRENT" : undefined);
+    const entry = {
+      id: userId * 100 + variables.chunk, mediaId: 42, updatedAt: variables.chunk,
+      progress: userId, status: "CURRENT",
+      media: { title: { english: "Example", romaji: "Rei", native: null }, episodes: 12 },
+    };
+    return Response.json({ data: { MediaListCollection: {
+      hasNextChunk: variables.chunk === 1,
+      lists: [{ entries: [entry] }, { entries: [entry] }],
+    } } });
+  }
   if (query.includes("mutation SaveMediaListEntry")) {
     assert.equal(token, "Bearer user-1");
     return Response.json({ data: { SaveMediaListEntry: variables } });
@@ -148,6 +164,40 @@ test("two accounts stay isolated through PKCE, refresh and revocation", async ()
   await form("/revoke", { token: rotated.access_token });
   assert.equal((await mcp(rotated.access_token)).status, 401);
   assert.equal((await mcp(second.access_token)).status, 200);
+});
+
+test("the exposed tools match the manifest and my list uses only the signed-in account", async () => {
+  const first = await login("user-1");
+  const second = await login("user-2");
+  const manifest = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
+  const tools = await (await mcp(first.access_token)).text();
+  const names = JSON.parse(tools.replace(/^event: message\s+data: /, "")).result.tools.map(tool => tool.name);
+  assert.equal(names.length, 28);
+  assert.deepEqual(names.sort(), manifest.tools.map(tool => tool.name).sort());
+  assert.ok(!names.includes("get_todays_birthday_characters"));
+  assert.ok(!names.includes("delete_thread"));
+
+  async function getList(session, args) {
+    const response = await mcp(session.access_token, "tools/call", { name: "get_my_list", arguments: args });
+    const body = await response.text();
+    const result = JSON.parse(body.replace(/^event: message\s+data: /, "")).result;
+    assert.ok(!result.isError, result.content[0].text);
+    return JSON.parse(result.content[0].text);
+  }
+  const args = { type: "ANIME", status: "CURRENT", title: " REI ", perPage: 1 };
+  const page = await getList(first, args);
+  assert.equal(page.total, 2);
+  assert.equal(page.hasNextPage, true);
+  assert.equal(page.entries[0].entryId, 102);
+  assert.equal(page.entries[0].mediaId, 42);
+  assert.equal(page.entries[0].progress, 1);
+  const next = await getList(first, { ...args, page: 2 });
+  assert.equal(next.entries[0].entryId, 101);
+  assert.equal(next.hasNextPage, false);
+  const manga = await getList(second, { type: "MANGA" });
+  assert.equal(manga.entries[0].entryId, 202);
+  assert.equal(manga.perPage, 25);
+  assert.equal((await getList(second, { type: "MANGA", title: "missing" })).total, 0);
 });
 
 test("partial list mutations preserve nested variables and top-level IDs", async () => {
